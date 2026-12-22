@@ -2,20 +2,16 @@
 
 /**
  * run_command - creates a child process and executes a command in it
- * @cmd: the command to execute (full path, no arguments)
+ * @args: NULL-terminated array: the command followed by its arguments
  * @prog: name of the shell (argv[0]), used in error messages
  *
  * Return: exit status of the command
  */
-int run_command(char *cmd, char *prog)
+int run_command(char **args, char *prog)
 {
 	pid_t pid;
 	int status = 0;
 	int code;
-	char *argv[2];
-
-	argv[0] = cmd;
-	argv[1] = NULL;
 
 	pid = fork();
 	if (pid == -1)
@@ -25,7 +21,7 @@ int run_command(char *cmd, char *prog)
 	}
 	if (pid == 0)
 	{
-		if (execve(cmd, argv, environ) == -1)
+		if (execve(args[0], args, environ) == -1)
 		{
 			code = (errno == EACCES) ? 126 : 127;
 			perror(prog);
