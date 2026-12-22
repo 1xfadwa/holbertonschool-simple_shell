@@ -10,10 +10,12 @@
 #include <sys/wait.h>
 
 #define PROMPT "#cisfun$ "
+#define DELIM " \t\n"
 
 extern char **environ;
 
-int read_command(char **line, size_t *len, char **cmd);
-int run_command(char *cmd, char *prog);
+char **split_line(char *line);
+int read_command(char **line, size_t *len, char ***args);
+int run_command(char **args, char *prog);
 
-#endif /* SHELL_H */
+#endif
