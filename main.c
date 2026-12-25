@@ -14,6 +14,7 @@ int main(int ac, char **av)
 	size_t len = 0;
 	int status = 0;
 	int interactive;
+	int line_nb = 0;
 
 	(void)ac;
 	interactive = isatty(STDIN_FILENO);
@@ -27,8 +28,15 @@ int main(int ac, char **av)
 		}
 		if (read_command(&line, &len, &args) == -1)
 			break;
+		line_nb++;
 		if (args == NULL)
 			continue;
+		if (handle_builtin(args, line, &status) ||
+			check_command(args, av[0], line_nb, &status))
+		{
+			free(args);
+			continue;
+		}
 		status = run_command(args, av[0]);
 		free(args);
 	}
