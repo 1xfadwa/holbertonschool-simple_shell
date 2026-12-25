@@ -3,7 +3,6 @@
 hsh \- simple UNIX command interpreter
 .SH SYNOPSIS
 .B hsh
-.RI [ command_file ]
 .SH DESCRIPTION
 .B hsh
 is a simple command interpreter that reads commands from the standard
@@ -12,13 +11,20 @@ input and executes them.
 In interactive mode it displays a prompt and waits for a command.
 In non-interactive mode it reads commands from a pipe or file
 without displaying a prompt.
+.PP
+A command line is made of a command followed by its arguments.
+If the command contains a slash, it is used as the path of the file to
+execute. Otherwise it is searched in the directories listed in the
+.B PATH
+environment variable.
 .SH OPTIONS
 .B hsh
 does not take any options.
 .SH BUILT-IN COMMANDS
 .TP
 .B exit
-Exits the shell.
+Exits the shell with the status of the last command executed.
+Its arguments are ignored.
 .TP
 .B env
 Prints the current environment.
@@ -27,8 +33,9 @@ Interactive mode:
 .PP
 .nf
 $ ./hsh
-($) /bin/ls
-($) exit
+#cisfun$ /bin/ls
+#cisfun$ ls \-l /tmp
+#cisfun$ exit
 .fi
 .PP
 Non-interactive mode:
@@ -37,7 +44,8 @@ Non-interactive mode:
 $ echo "/bin/ls" | ./hsh
 .fi
 .SH RETURN VALUE
-Returns the exit status of the last command executed.
+Returns the exit status of the last command executed,
+127 if the command was not found, or 126 if the file cannot be executed.
 .SH BUGS
 No known bugs.
 .SH AUTHORS
