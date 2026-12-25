@@ -24,29 +24,35 @@ The shell runs a loop:
 
 1. Display the prompt (only when the input comes from a terminal).
 2. Read a line with `getline`. On end of file (`Ctrl+D`) the shell exits.
-3. Extract the command from the line (leading and trailing spaces/tabs and the
-   new line are ignored; an empty line is skipped).
-4. Create a child process with `fork`.
-5. In the child, run the command with `execve`, passing the current
+3. Split the line into words: the command and its arguments (spaces, tabs and
+   the new line are ignored; an empty line is skipped).
+4. If the command is a built-in (`exit` or `env`), run it directly in the shell.
+5. Otherwise find the file to execute. A command that contains a `/` is used as
+   it is; any other command is searched in the directories of `PATH`.
+   If it does not exist, print an error: `fork` is **not** called.
+6. Create a child process with `fork`.
+7. In the child, run the command with `execve`, passing the current
    environment (`environ`).
-6. In the parent, wait for the child to finish with `wait`, then go back to step 1.
+8. In the parent, wait for the child to finish, then go back to step 1.
 
-## Features (version 0.1)
+## Features (version 1.0)
 
 - Displays a prompt and waits for a command.
-- Executes commands given by their **full path** (for example `/bin/ls`).
-- Commands are made of **one word only** (no arguments).
+- Executes commands given by their path (for example `/bin/ls`).
+- Searches the commands in the `PATH` (for example `ls`).
+- Handles command lines with arguments (for example `ls -l /tmp`).
+- Built-in `exit`: exits the shell (its arguments are ignored).
+- Built-in `env`: prints the current environment.
 - Passes the environment to the executed program.
 - Handles errors: if the executable cannot be found, an error message is
-  printed and the prompt is displayed again.
+  printed in the same format as `sh` and the prompt is displayed again.
 - Handles the end of file condition (`Ctrl+D`).
 - Works in interactive and non-interactive mode.
 
 ### Not implemented (yet)
 
-- Command arguments
-- Search in the `PATH`
-- Built-in commands (`exit`, `env`, ...)
+- Other built-in commands (`cd`, `setenv`, `unsetenv`, ...)
+- Arguments of the built-in `exit`
 - Special characters (`"`, `'`, `` ` ``, `\`, `*`, `&`, `#`), semicolons, pipes, redirections
 
 ## Requirements
@@ -70,18 +76,23 @@ gcc -Wall -Werror -Wextra -pedantic -std=gnu89 *.c -o hsh
 ```sh
 $ ./hsh
 #cisfun$ /bin/ls
-README.md  exec.c  hsh  input.c  main.c  shell.h
-#cisfun$ ls
-./hsh: No such file or directory
-#cisfun$ ^D
+AUTHORS    builtins.c  hsh      launch.c  man_1_simple_shell  shell.h
+README.md  exec.c      input.c  main.c    path.c
+#cisfun$ ls -d /tmp
+/tmp
+#cisfun$ qwerty
+./hsh: 3: qwerty: not found
+#cisfun$ exit
 $
 ```
 
 ### Non-interactive mode
 
 ```sh
-$ echo "/bin/ls" | ./hsh
-README.md  exec.c  hsh  input.c  main.c  shell.h
+$ echo "ls -d /tmp" | ./hsh
+/tmp
+$ echo "qwerty" | ./hsh
+./hsh: 1: qwerty: not found
 $ cat commands.txt | ./hsh
 ```
 
@@ -92,7 +103,7 @@ In non-interactive mode no prompt is displayed.
 | Status | Meaning |
 |--------|---------|
 | `0` | The last command succeeded |
-| `126` | The command was found but is not executable (permission denied) |
+| `126` | The file given by its path is not executable (permission denied) |
 | `127` | The command was not found |
 
 ## Files
@@ -101,8 +112,11 @@ In non-interactive mode no prompt is displayed.
 |------|-------------|
 | `shell.h` | Header file: includes, prompt macro, `environ`, prototypes |
 | `main.c` | `main` function: the prompt / read / execute loop |
-| `input.c` | `read_command`: reads a line and extracts the command |
-| `exec.c` | `run_command`: `fork`, `execve` and `wait` |
+| `input.c` | `read_command`, `split_line`: read a line and split it into words |
+| `path.c` | `search_path` and its helpers: search a command in the `PATH` |
+| `launch.c` | `check_command`, `launch`: check a command before `fork`, run the commands found in the `PATH` |
+| `builtins.c` | `handle_builtin`, `print_env`: the built-ins `exit` and `env` |
+| `exec.c` | `run_command`: `fork`, `execve` and `wait` for the commands given by their path |
 | `README.md` | This file |
 | `man_1_simple_shell` | Manual page of the shell |
 | `AUTHORS` | List of contributors |
